@@ -1,0 +1,27 @@
+# 파일명: was/.dockerignore
+# 코드 내용: WAS 이미지 빌드에 불필요하거나 민감한 파일을 제외한다.
+
+.env
+.env.*
+!.env.example
+.git/
+.gitignore
+.DS_Store
+__pycache__/
+*.py[cod]
+*.log
+logs/
+.coverage
+.coverage.*
+coverage/
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+venv/
+.venv/
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx

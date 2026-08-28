@@ -1,0 +1,6 @@
+# 파일명: was/requirements.txt
+# 코드 내용: WAS 런타임 Python 패키지의 재현 가능한 버전을 고정한다.
+
+Flask==3.1.2
+gunicorn==23.0.0
+psycopg2-binary==2.9.10

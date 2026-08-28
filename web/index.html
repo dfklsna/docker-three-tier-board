@@ -1,0 +1,303 @@
+<!doctype html>
+<!--
+  파일명: web/index.html
+  코드 내용: 게시글 조회·등록·수정·삭제와 서버 상태를 제공하는 Web UI
+-->
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>미니 게시판</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #18212f;
+      background: #f3f5f9;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, input, textarea { font: inherit; }
+    .wrap { width: min(960px, calc(100% - 32px)); margin: 0 auto; }
+    header {
+      padding: 44px 0 34px;
+      color: white;
+      background: linear-gradient(135deg, #172554, #2563eb);
+    }
+    header .wrap { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+    h1 { margin: 0 0 8px; font-size: clamp(28px, 5vw, 42px); }
+    header p { margin: 0; color: #dbeafe; }
+    .status { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 14px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #fbbf24; }
+    .dot.ok { background: #4ade80; }
+    main { padding: 28px 0 60px; }
+    .panel {
+      margin-bottom: 24px;
+      padding: 24px;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      background: white;
+      box-shadow: 0 14px 34px rgb(15 23 42 / 7%);
+    }
+    h2 { margin: 0 0 18px; font-size: 20px; }
+    .grid { display: grid; grid-template-columns: 160px 1fr; gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 7px; }
+    .field.content { grid-column: 1 / -1; }
+    label { color: #475569; font-size: 14px; font-weight: 700; }
+    input, textarea {
+      width: 100%;
+      padding: 12px 13px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      color: #0f172a;
+      background: #fff;
+      outline: none;
+    }
+    input:focus, textarea:focus { border-color: #2563eb; box-shadow: 0 0 0 3px #dbeafe; }
+    textarea { min-height: 112px; resize: vertical; }
+    .actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 14px; }
+    button {
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    button:disabled { cursor: wait; opacity: .6; }
+    .primary { color: white; background: #2563eb; }
+    .secondary { color: #334155; background: #e2e8f0; }
+    .danger { color: #b91c1c; background: #fee2e2; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .toolbar h2 { margin: 0; }
+    .count { color: #64748b; font-size: 14px; }
+    .notice { display: none; margin-bottom: 14px; padding: 12px 14px; border-radius: 10px; }
+    .notice.show { display: block; }
+    .notice.error { color: #991b1b; background: #fee2e2; }
+    .notice.success { color: #166534; background: #dcfce7; }
+    .posts { display: grid; gap: 13px; }
+    .post {
+      padding: 20px;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      background: white;
+    }
+    .post-head { display: flex; justify-content: space-between; gap: 18px; }
+    .post h3 { margin: 0 0 7px; font-size: 18px; overflow-wrap: anywhere; }
+    .meta { color: #64748b; font-size: 13px; }
+    .post p { margin: 16px 0 0; color: #334155; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .post-actions { display: flex; gap: 7px; align-items: flex-start; }
+    .post-actions button { padding: 7px 10px; font-size: 13px; }
+    .empty { padding: 42px 20px; text-align: center; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 14px; }
+    @media (max-width: 640px) {
+      header .wrap, .post-head { align-items: flex-start; flex-direction: column; }
+      .grid { grid-template-columns: 1fr; }
+      .field.content { grid-column: auto; }
+      .post-actions { width: 100%; justify-content: flex-end; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div>
+        <h1>미니 게시판</h1>
+        <p>Web · WAS · DB로 만든 3-tier Docker 애플리케이션</p>
+      </div>
+      <div class="status"><span id="healthDot" class="dot"></span><span id="healthText">서버 확인 중</span></div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel">
+      <h2 id="formTitle">새 글 작성</h2>
+      <form id="postForm">
+        <div class="grid">
+          <div class="field">
+            <label for="author">작성자</label>
+            <input id="author" name="author" maxlength="40" required placeholder="이름">
+          </div>
+          <div class="field">
+            <label for="title">제목</label>
+            <input id="title" name="title" maxlength="120" required placeholder="제목을 입력하세요">
+          </div>
+          <div class="field content">
+            <label for="content">내용</label>
+            <textarea id="content" name="content" maxlength="2000" required placeholder="내용을 입력하세요"></textarea>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="cancelButton" class="secondary" type="button" hidden>수정 취소</button>
+          <button id="submitButton" class="primary" type="submit">등록</button>
+        </div>
+      </form>
+    </section>
+
+    <div id="notice" class="notice" role="status"></div>
+
+    <section>
+      <div class="toolbar">
+        <h2>게시글</h2>
+        <span id="postCount" class="count">0개의 글</span>
+      </div>
+      <div id="posts" class="posts"><div class="empty">게시글을 불러오는 중입니다.</div></div>
+    </section>
+  </main>
+
+  <script>
+    const form = document.querySelector('#postForm');
+    const postsElement = document.querySelector('#posts');
+    const notice = document.querySelector('#notice');
+    const submitButton = document.querySelector('#submitButton');
+    const cancelButton = document.querySelector('#cancelButton');
+    let posts = [];
+    let editingId = null;
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, {
+        headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+        ...options,
+      });
+      const body = response.status === 204 ? null : await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(body.errors?.join(' ') || body.message || '요청을 처리하지 못했습니다.');
+      }
+      return body;
+    }
+
+    function showNotice(message, type = 'success') {
+      notice.textContent = message;
+      notice.className = `notice show ${type}`;
+      window.setTimeout(() => { notice.className = 'notice'; }, 3500);
+    }
+
+    function resetForm() {
+      editingId = null;
+      form.reset();
+      document.querySelector('#formTitle').textContent = '새 글 작성';
+      submitButton.textContent = '등록';
+      cancelButton.hidden = true;
+    }
+
+    function beginEdit(post) {
+      editingId = post.id;
+      form.author.value = post.author;
+      form.title.value = post.title;
+      form.content.value = post.content;
+      document.querySelector('#formTitle').textContent = '게시글 수정';
+      submitButton.textContent = '수정 완료';
+      cancelButton.hidden = false;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function addTextElement(parent, tag, className, text) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      element.textContent = text;
+      parent.appendChild(element);
+      return element;
+    }
+
+    function renderPosts() {
+      postsElement.replaceChildren();
+      const countElement = document.querySelector('#postCount');
+      countElement.textContent = posts.length >= 100
+        ? '최근 게시글 100개 표시'
+        : `${posts.length}개의 글`;
+
+      if (posts.length === 0) {
+        addTextElement(postsElement, 'div', 'empty', '첫 번째 게시글을 작성해 보세요.');
+        return;
+      }
+
+      for (const post of posts) {
+        const article = document.createElement('article');
+        article.className = 'post';
+        const head = document.createElement('div');
+        head.className = 'post-head';
+        const info = document.createElement('div');
+        addTextElement(info, 'h3', '', post.title);
+        const createdAt = new Date(post.created_at).toLocaleString('ko-KR');
+        addTextElement(info, 'div', 'meta', `${post.author} · ${createdAt}`);
+        head.appendChild(info);
+
+        const actions = document.createElement('div');
+        actions.className = 'post-actions';
+        const editButton = addTextElement(actions, 'button', 'secondary', '수정');
+        editButton.type = 'button';
+        editButton.addEventListener('click', () => beginEdit(post));
+        const deleteButton = addTextElement(actions, 'button', 'danger', '삭제');
+        deleteButton.type = 'button';
+        deleteButton.addEventListener('click', () => deletePost(post));
+        head.appendChild(actions);
+        article.appendChild(head);
+        addTextElement(article, 'p', '', post.content);
+        postsElement.appendChild(article);
+      }
+    }
+
+    async function loadPosts() {
+      try {
+        posts = await api('/api/posts');
+        renderPosts();
+      } catch (error) {
+        postsElement.replaceChildren();
+        addTextElement(postsElement, 'div', 'empty', error.message);
+        showNotice(error.message, 'error');
+      }
+    }
+
+    async function deletePost(post) {
+      if (!window.confirm(`“${post.title}” 글을 삭제할까요?`)) return;
+      try {
+        await api(`/api/posts/${post.id}`, { method: 'DELETE' });
+        if (editingId === post.id) resetForm();
+        showNotice('게시글을 삭제했습니다.');
+        await loadPosts();
+      } catch (error) {
+        showNotice(error.message, 'error');
+      }
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      submitButton.disabled = true;
+      const payload = {
+        author: form.author.value,
+        title: form.title.value,
+        content: form.content.value,
+      };
+
+      try {
+        if (editingId === null) {
+          await api('/api/posts', { method: 'POST', body: JSON.stringify(payload) });
+          showNotice('게시글을 등록했습니다.');
+        } else {
+          await api(`/api/posts/${editingId}`, { method: 'PUT', body: JSON.stringify(payload) });
+          showNotice('게시글을 수정했습니다.');
+        }
+        resetForm();
+        await loadPosts();
+      } catch (error) {
+        showNotice(error.message, 'error');
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+
+    cancelButton.addEventListener('click', resetForm);
+
+    async function checkHealth() {
+      try {
+        await api('/api/health');
+        document.querySelector('#healthDot').classList.add('ok');
+        document.querySelector('#healthText').textContent = '서버 정상';
+      } catch {
+        document.querySelector('#healthText').textContent = '서버 연결 실패';
+      }
+    }
+
+    checkHealth();
+    loadPosts();
+  </script>
+</body>
+</html>

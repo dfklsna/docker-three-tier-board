@@ -1,0 +1,17 @@
+# 파일명: web/.dockerignore
+# 코드 내용: Web 이미지 빌드에 불필요하거나 민감한 파일을 제외한다.
+
+.env
+.env.*
+!.env.example
+.git/
+.gitignore
+.DS_Store
+*.log
+logs/
+coverage/
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx

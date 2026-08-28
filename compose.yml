@@ -1,0 +1,46 @@
+# 파일명: compose.yml
+# 코드 내용: Web, WAS, DB 3-tier 서비스의 공통 이미지·빌드·네트워크·볼륨만 정의한다.
+
+name: board
+
+services:
+  board-db:
+    image: board-db:1.1.0
+    build:
+      context: ./db
+      dockerfile: Dockerfile
+      target: runtime
+    volumes:
+      - board-db-data:/var/lib/postgresql/data
+    networks:
+      - database
+
+  board-was:
+    image: board-was:1.1.0
+    build:
+      context: ./was
+      dockerfile: Dockerfile
+      target: runtime
+    networks:
+      - application
+      - database
+
+  board-web:
+    image: board-web:1.1.0
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      target: runtime
+    networks:
+      - frontend
+      - application
+
+networks:
+  frontend:
+  application:
+    internal: true
+  database:
+    internal: true
+
+volumes:
+  board-db-data:

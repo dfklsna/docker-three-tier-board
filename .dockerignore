@@ -1,0 +1,27 @@
+# 파일명: .dockerignore
+# 코드 내용: 전체 프로젝트를 빌드 컨텍스트로 사용할 때 민감정보와 불필요한 산출물을 제외한다.
+
+.env
+.env.*
+!.env.example
+.git/
+.gitignore
+.DS_Store
+**/__pycache__/
+**/*.py[cod]
+*.log
+logs/
+.coverage
+.coverage.*
+coverage/
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+venv/
+.venv/
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx

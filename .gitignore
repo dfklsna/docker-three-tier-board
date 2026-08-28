@@ -1,0 +1,27 @@
+# 파일명: .gitignore
+# 코드 내용: 로컬 환경값, secret, 로그, 캐시 및 테스트 산출물의 커밋을 방지한다.
+
+.env
+.env.*
+!.env.example
+secrets/*
+!secrets/.gitignore
+!secrets/README.md
+.DS_Store
+__pycache__/
+*.py[cod]
+*.log
+logs/
+.coverage
+.coverage.*
+coverage/
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+venv/
+.venv/
+*.pem
+*.key
+*.p12
+*.pfx
